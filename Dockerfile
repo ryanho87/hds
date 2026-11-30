@@ -1,30 +1,20 @@
-# syntax=docker/dockerfile:1
+FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
-# install python
-FROM python:3.9-slim-buster
-USER root
-
-# set empty config vars and virtual env name
 ENV HOTSPOT="" \
     DISCORD_WEBHOOK="" \
     BOBCAT_LOCAL_ENDPOINT="" \
-    WELLNESS_CHECK_HOURS="8" \
-    VIRTUAL_ENV=/opt/venv \
-    PATH="$VIRTUAL_ENV/bin:$PATH"
+    WELLNESS_CHECK_HOURS="8"
 
-# APT, git clone HDS, Start V-Env
-RUN python3 -m venv $VIRTUAL_ENV
-
-RUN apt-get update; \
-    apt-get install -y git cron;
-
-RUN git clone -b latest https://github.com/ryanho87/hds.git
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends cron \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /hds
+COPY requirements.txt .
+RUN python -m pip install --no-cache-dir --upgrade pip==26.3 \
+    && python -m pip install --no-cache-dir -r requirements.txt
 
-RUN cp new-activity_history.json activity_history.json; \
-    cp new-config.json config.json
-
-RUN pip3 install -r requirements.txt
-
+COPY entrypoint.sh env_to_config.py hds.py ./
+COPY new-activity_history.json activity_history.json
+COPY new-config.json config.json
 ENTRYPOINT ["./entrypoint.sh"]
