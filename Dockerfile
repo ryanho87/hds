@@ -6,6 +6,7 @@ ENV HOTSPOT="" \
     WELLNESS_CHECK_HOURS="8"
 
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade \
     && apt-get install -y --no-install-recommends cron \
     && rm -rf /var/lib/apt/lists/*
 
